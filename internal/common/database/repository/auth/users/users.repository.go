@@ -102,3 +102,25 @@ func (r *Repository) GetByEmail(ctx context.Context, email string) (*User, error
 
 	return &user, nil
 }
+
+const listByRoleNameQuery = `
+SELECT u.id, u.name, u.last_name, u.email, u.phone, u.password, u.created_at, u.updated_at
+FROM auth.users u
+JOIN auth.users_roles ur ON ur.id_user = u.id
+JOIN auth.roles r ON r.id = ur.id_role
+WHERE r.name = $1
+ORDER BY u.last_name, u.name`
+
+func (r *Repository) ListByRoleName(ctx context.Context, roleName string) ([]User, error) {
+	rows, queryErr := r.pool.Query(ctx, listByRoleNameQuery, roleName)
+	if queryErr != nil {
+		return nil, fmt.Errorf("query users by role name: %w", queryErr)
+	}
+
+	list, collectErr := pgx.CollectRows(rows, pgx.RowToStructByName[User])
+	if collectErr != nil {
+		return nil, fmt.Errorf("list users by role name: %w", collectErr)
+	}
+
+	return list, nil
+}

@@ -26,6 +26,9 @@ func Routes(pool *pgxpool.Pool, jwtSecret string) http.Handler {
 	h := NewHandler(service)
 
 	mux := http.NewServeMux()
+	mux.Handle("GET /routines", http.HandlerFunc(h.ListRoutines))
+	mux.Handle("GET /exercises", http.HandlerFunc(h.ListExercises))
+	mux.Handle("GET /students", http.HandlerFunc(h.ListStudents))
 	mux.Handle("POST /routines", ValidateName(http.HandlerFunc(h.CreateRoutine)))
 	mux.Handle("POST /exercises", ValidateName(http.HandlerFunc(h.CreateExercise)))
 	mux.Handle("POST /routines/{routineID}/exercises", ValidateAssignExercise(http.HandlerFunc(h.AssignExerciseToRoutine)))

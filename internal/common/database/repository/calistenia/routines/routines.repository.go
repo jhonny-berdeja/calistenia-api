@@ -69,3 +69,22 @@ func (r *Repository) ExistsByName(ctx context.Context, name string) (bool, error
 	}
 	return exists, nil
 }
+
+const listQuery = `
+SELECT id, name, created_at, updated_at
+FROM calistenia.routines
+ORDER BY name`
+
+func (r *Repository) List(ctx context.Context) ([]Routine, error) {
+	rows, queryErr := r.pool.Query(ctx, listQuery)
+	if queryErr != nil {
+		return nil, fmt.Errorf("query routines: %w", queryErr)
+	}
+
+	list, collectErr := pgx.CollectRows(rows, pgx.RowToStructByName[Routine])
+	if collectErr != nil {
+		return nil, fmt.Errorf("list routines: %w", collectErr)
+	}
+
+	return list, nil
+}

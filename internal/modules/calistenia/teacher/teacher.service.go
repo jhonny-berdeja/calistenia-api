@@ -28,12 +28,14 @@ type exerciseRepository interface {
 	GetByID(ctx context.Context, id int64) (*exercises.Exercise, error)
 	ExistsByName(ctx context.Context, name string) (bool, error)
 	Create(ctx context.Context, name string) (*exercises.Exercise, error)
+	List(ctx context.Context) ([]exercises.Exercise, error)
 }
 
 type routineRepository interface {
 	GetByID(ctx context.Context, id int64) (*routines.Routine, error)
 	ExistsByName(ctx context.Context, name string) (bool, error)
 	Create(ctx context.Context, name string) (*routines.Routine, error)
+	List(ctx context.Context) ([]routines.Routine, error)
 }
 
 type routineExerciseRepository interface {
@@ -48,6 +50,7 @@ type userRoutineRepository interface {
 
 type userRepository interface {
 	GetByID(ctx context.Context, id int64) (*users.User, error)
+	ListByRoleName(ctx context.Context, roleName string) ([]users.User, error)
 }
 
 type roleRepository interface {
@@ -199,4 +202,48 @@ func (s *Service) AssignRoutineToStudent(ctx context.Context, studentID int64, r
 	}
 
 	return ToStudentRoutineResponse(*created), true, nil
+}
+
+func (s *Service) ListExercises(ctx context.Context) ([]ExerciseResponse, error) {
+	list, listErr := s.exerciseRepo.List(ctx)
+	if listErr != nil {
+		return nil, fmt.Errorf("list exercises: %w", listErr)
+	}
+
+	result := make([]ExerciseResponse, 0, len(list))
+	for _, exercise := range list {
+		result = append(result, ExerciseResponse{ID: exercise.ID, Name: exercise.Name})
+	}
+	return result, nil
+}
+
+func (s *Service) ListRoutines(ctx context.Context) ([]RoutineResponse, error) {
+	list, listErr := s.routineRepo.List(ctx)
+	if listErr != nil {
+		return nil, fmt.Errorf("list routines: %w", listErr)
+	}
+
+	result := make([]RoutineResponse, 0, len(list))
+	for _, routine := range list {
+		result = append(result, RoutineResponse{ID: routine.ID, Name: routine.Name})
+	}
+	return result, nil
+}
+
+func (s *Service) ListStudents(ctx context.Context) ([]StudentResponse, error) {
+	list, listErr := s.userRepo.ListByRoleName(ctx, auth.RoleStudent)
+	if listErr != nil {
+		return nil, fmt.Errorf("list students: %w", listErr)
+	}
+
+	result := make([]StudentResponse, 0, len(list))
+	for _, user := range list {
+		result = append(result, StudentResponse{
+			ID:       user.ID,
+			Name:     user.Name,
+			LastName: user.LastName,
+			Email:    user.Email,
+		})
+	}
+	return result, nil
 }

@@ -35,3 +35,10 @@ type StudentRoutineResponse struct {
 	StudentID int64 `json:"student_id" example:"1"`
 	RoutineID int64 `json:"routine_id"`
 }
+
+type StudentResponse struct {
+	ID       int64  `json:"id" example:"1"`
+	Name     string `json:"name" example:"Ana"`
+	LastName string `json:"last_name" example:"Gomez"`
+	Email    string `json:"email" example:"ana@example.com"`
+}

@@ -108,6 +108,21 @@ definitions:
       name:
         type: string
     type: object
+  teacher.StudentResponse:
+    properties:
+      email:
+        example: ana@example.com
+        type: string
+      id:
+        example: 1
+        type: integer
+      last_name:
+        example: Gomez
+        type: string
+      name:
+        example: Ana
+        type: string
+    type: object
   teacher.StudentRoutineResponse:
     properties:
       routine_id:
@@ -238,6 +253,39 @@ paths:
       tags:
       - auth
   /calistenia/teacher/exercises:
+    get:
+      description: Returns every exercise ordered by name.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/teacher.ExerciseResponse'
+                  type: array
+              type: object
+        "401":
+          description: Missing or invalid token
+          schema:
+            $ref: '#/definitions/response.Response'
+        "403":
+          description: The user is not a teacher
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      security:
+      - BearerAuth: []
+      summary: List exercises
+      tags:
+      - teacher
     post:
       consumes:
       - application/json
@@ -287,6 +335,39 @@ paths:
       tags:
       - teacher
   /calistenia/teacher/routines:
+    get:
+      description: Returns every routine ordered by name.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/teacher.RoutineResponse'
+                  type: array
+              type: object
+        "401":
+          description: Missing or invalid token
+          schema:
+            $ref: '#/definitions/response.Response'
+        "403":
+          description: The user is not a teacher
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      security:
+      - BearerAuth: []
+      summary: List routines
+      tags:
+      - teacher
     post:
       consumes:
       - application/json
@@ -398,6 +479,40 @@ paths:
       security:
       - BearerAuth: []
       summary: Add an exercise to a routine
+      tags:
+      - teacher
+  /calistenia/teacher/students:
+    get:
+      description: Returns every user with the STUDENT role, ordered by last name.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/teacher.StudentResponse'
+                  type: array
+              type: object
+        "401":
+          description: Missing or invalid token
+          schema:
+            $ref: '#/definitions/response.Response'
+        "403":
+          description: The user is not a teacher
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      security:
+      - BearerAuth: []
+      summary: List students
       tags:
       - teacher
   /calistenia/teacher/students/{studentID}/routines:

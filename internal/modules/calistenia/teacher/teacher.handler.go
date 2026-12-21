@@ -16,6 +16,9 @@ type service interface {
 	CreateExercise(ctx context.Context, req CreateExerciseRequest) (ExerciseResponse, error)
 	AssignExerciseToRoutine(ctx context.Context, routineID int64, req AssignExerciseRequest) (RoutineExerciseResponse, bool, error)
 	AssignRoutineToStudent(ctx context.Context, studentID int64, req AssignRoutineRequest) (StudentRoutineResponse, bool, error)
+	ListExercises(ctx context.Context) ([]ExerciseResponse, error)
+	ListRoutines(ctx context.Context) ([]RoutineResponse, error)
+	ListStudents(ctx context.Context) ([]StudentResponse, error)
 }
 
 type Handler struct {
@@ -172,4 +175,67 @@ func (h *Handler) AssignRoutineToStudent(w http.ResponseWriter, r *http.Request)
 	default:
 		response.JSON(w, http.StatusCreated, "routine assigned to student", assigned)
 	}
+}
+
+// ListExercises godoc
+// @Summary      List exercises
+// @Description  Returns every exercise ordered by name.
+// @Tags         teacher
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200  {object}  response.Response{data=[]teacher.ExerciseResponse}
+// @Failure      401  {object}  response.Response  "Missing or invalid token"
+// @Failure      403  {object}  response.Response  "The user is not a teacher"
+// @Failure      500  {object}  response.Response
+// @Router       /calistenia/teacher/exercises [get]
+func (h *Handler) ListExercises(w http.ResponseWriter, r *http.Request) {
+	list, listErr := h.svc.ListExercises(r.Context())
+	if listErr != nil {
+		log.Printf("list exercises: %v", listErr)
+		response.Error(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	response.JSON(w, http.StatusOK, "exercises found", list)
+}
+
+// ListRoutines godoc
+// @Summary      List routines
+// @Description  Returns every routine ordered by name.
+// @Tags         teacher
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200  {object}  response.Response{data=[]teacher.RoutineResponse}
+// @Failure      401  {object}  response.Response  "Missing or invalid token"
+// @Failure      403  {object}  response.Response  "The user is not a teacher"
+// @Failure      500  {object}  response.Response
+// @Router       /calistenia/teacher/routines [get]
+func (h *Handler) ListRoutines(w http.ResponseWriter, r *http.Request) {
+	list, listErr := h.svc.ListRoutines(r.Context())
+	if listErr != nil {
+		log.Printf("list routines: %v", listErr)
+		response.Error(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	response.JSON(w, http.StatusOK, "routines found", list)
+}
+
+// ListStudents godoc
+// @Summary      List students
+// @Description  Returns every user with the STUDENT role, ordered by last name.
+// @Tags         teacher
+// @Produce      json
+// @Security     BearerAuth
+// @Success      200  {object}  response.Response{data=[]teacher.StudentResponse}
+// @Failure      401  {object}  response.Response  "Missing or invalid token"
+// @Failure      403  {object}  response.Response  "The user is not a teacher"
+// @Failure      500  {object}  response.Response
+// @Router       /calistenia/teacher/students [get]
+func (h *Handler) ListStudents(w http.ResponseWriter, r *http.Request) {
+	list, listErr := h.svc.ListStudents(r.Context())
+	if listErr != nil {
+		log.Printf("list students: %v", listErr)
+		response.Error(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	response.JSON(w, http.StatusOK, "students found", list)
 }

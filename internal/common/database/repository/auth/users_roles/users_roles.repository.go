@@ -36,3 +36,16 @@ func (r *Repository) GetByIDs(ctx context.Context, userID, roleID int64) (*UserR
 
 	return &userRole, nil
 }
+
+const createQuery = `
+INSERT INTO auth.users_roles (id_user, id_role)
+VALUES ($1, $2)`
+
+// Create links the user with the role.
+func (r *Repository) Create(ctx context.Context, userID, roleID int64) error {
+	if _, execErr := r.pool.Exec(ctx, createQuery, userID, roleID); execErr != nil {
+		return fmt.Errorf("create user role: %w", execErr)
+	}
+
+	return nil
+}

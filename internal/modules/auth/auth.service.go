@@ -7,8 +7,15 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/auth/roles"
 	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/auth/users"
 	"github.com/jhonny-berdeja/calistenia-api/internal/modules/auth/dto"
+)
+
+// Role names stored in auth.roles.
+const (
+	RoleStudent = "STUDENT"
+	RoleTeacher = "TEACHER"
 )
 
 var (
@@ -26,12 +33,23 @@ type userRepository interface {
 	ExistsByPhone(ctx context.Context, phone string) (bool, error)
 }
 
-type Service struct {
-	repo userRepository
+type roleRepository interface {
+	GetByName(ctx context.Context, name string) (*roles.Role, error)
+	GetNamesByUserID(ctx context.Context, userID int64) ([]string, error)
 }
 
-func NewService(repo userRepository) *Service {
-	return &Service{repo: repo}
+type userRoleRepository interface {
+	Create(ctx context.Context, userID, roleID int64) error
+}
+
+type Service struct {
+	repo         userRepository
+	roleRepo     roleRepository
+	userRoleRepo userRoleRepository
+}
+
+func NewService(repo userRepository, roleRepo roleRepository, userRoleRepo userRoleRepository) *Service {
+	return &Service{repo: repo, roleRepo: roleRepo, userRoleRepo: userRoleRepo}
 }
 
 func (s *Service) Login() string {
@@ -49,10 +67,16 @@ func (s *Service) GetUserByID(ctx context.Context, id int64) (dto.UserResponse, 
 		return dto.UserResponse{}, fmt.Errorf("get user by id: %w", getErr)
 	}
 
-	return ToUserResponse(*user), nil
+	roleNames, rolesErr := s.roleRepo.GetNamesByUserID(ctx, user.ID)
+	if rolesErr != nil {
+		return dto.UserResponse{}, fmt.Errorf("get user by id: %w", rolesErr)
+	}
+
+	return ToUserResponse(*user, roleNames), nil
 }
 
 // CreateUser registers a new user and returns the data to send back to the client.
+// The new user gets the STUDENT role by default.
 // It returns ErrEmailTaken or ErrPhoneTaken when another user already has that email or phone.
 func (s *Service) CreateUser(ctx context.Context, req dto.CreateUserRequest) (dto.UserResponse, error) {
 	email := normalizeEmail(req.Email)
@@ -74,6 +98,12 @@ func (s *Service) CreateUser(ctx context.Context, req dto.CreateUserRequest) (dt
 		return dto.UserResponse{}, ErrPhoneTaken
 	}
 
+	// Looked up before inserting anything, so a missing role fails without leaving a user behind.
+	studentRole, roleErr := s.roleRepo.GetByName(ctx, RoleStudent)
+	if roleErr != nil {
+		return dto.UserResponse{}, fmt.Errorf("create user: %w", roleErr)
+	}
+
 	hash, hashErr := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if hashErr != nil {
 		return dto.UserResponse{}, fmt.Errorf("create user: hash password: %w", hashErr)
@@ -86,5 +116,9 @@ func (s *Service) CreateUser(ctx context.Context, req dto.CreateUserRequest) (dt
 		return dto.UserResponse{}, fmt.Errorf("create user: %w", createErr)
 	}
 
-	return ToUserResponse(*created), nil
+	if linkErr := s.userRoleRepo.Create(ctx, created.ID, studentRole.ID); linkErr != nil {
+		return dto.UserResponse{}, fmt.Errorf("create user: assign role: %w", linkErr)
+	}
+
+	return ToUserResponse(*created, []string{studentRole.Name}), nil
 }

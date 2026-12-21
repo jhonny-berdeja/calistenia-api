@@ -9,13 +9,14 @@ import (
 
 // ToUserResponse converts a stored user into the data returned to the client.
 // The password is left out on purpose.
-func ToUserResponse(user users.User) dto.UserResponse {
+func ToUserResponse(user users.User, roles []string) dto.UserResponse {
 	return dto.UserResponse{
 		ID:       user.ID,
 		Name:     user.Name,
 		LastName: user.LastName,
 		Email:    user.Email,
 		Phone:    user.Phone,
+		Roles:    roles,
 	}
 }
 

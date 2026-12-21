@@ -4,7 +4,7 @@ CREATE TABLE auth.users (
     last_name  TEXT        NOT NULL,
     email      TEXT        NOT NULL UNIQUE,
     phone      TEXT,
-    password   TEXT        NOT NULL, -- stores a hash, never plain text
+    password   TEXT        NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

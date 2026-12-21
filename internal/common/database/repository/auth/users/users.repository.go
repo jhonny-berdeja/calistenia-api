@@ -31,10 +31,8 @@ const existsByEmailQuery = `SELECT EXISTS (SELECT 1 FROM auth.users WHERE email 
 
 const existsByPhoneQuery = `SELECT EXISTS (SELECT 1 FROM auth.users WHERE phone = $1)`
 
-// ErrNotFound is returned when no user matches the query.
 var ErrNotFound = errors.New("user not found")
 
-// GetByID returns the user with the given id, or ErrNotFound when there is none.
 func (r *Repository) GetByID(ctx context.Context, id int64) (*User, error) {
 	rows, queryErr := r.pool.Query(ctx, getByIDQuery, id)
 	if queryErr != nil {
@@ -52,8 +50,6 @@ func (r *Repository) GetByID(ctx context.Context, id int64) (*User, error) {
 	return &user, nil
 }
 
-// Create inserts a new user and returns the stored row, with its generated id and dates.
-// ID, CreatedAt and UpdatedAt of the given user are ignored.
 func (r *Repository) Create(ctx context.Context, user User) (*User, error) {
 	rows, queryErr := r.pool.Query(ctx, createQuery,
 		user.Name, user.LastName, user.Email, user.Phone, user.Password)
@@ -69,7 +65,6 @@ func (r *Repository) Create(ctx context.Context, user User) (*User, error) {
 	return &created, nil
 }
 
-// ExistsByEmail reports whether a user with the given email already exists.
 func (r *Repository) ExistsByEmail(ctx context.Context, email string) (bool, error) {
 	var exists bool
 	if scanErr := r.pool.QueryRow(ctx, existsByEmailQuery, email).Scan(&exists); scanErr != nil {
@@ -78,7 +73,6 @@ func (r *Repository) ExistsByEmail(ctx context.Context, email string) (bool, err
 	return exists, nil
 }
 
-// ExistsByPhone reports whether a user with the given phone already exists.
 func (r *Repository) ExistsByPhone(ctx context.Context, phone string) (bool, error) {
 	var exists bool
 	if scanErr := r.pool.QueryRow(ctx, existsByPhoneQuery, phone).Scan(&exists); scanErr != nil {
@@ -92,8 +86,6 @@ SELECT id, name, last_name, email, phone, password, created_at, updated_at
 FROM auth.users
 WHERE email = $1`
 
-// GetByEmail returns the user with the given email.
-// It returns ErrNotFound when no user matches.
 func (r *Repository) GetByEmail(ctx context.Context, email string) (*User, error) {
 	rows, queryErr := r.pool.Query(ctx, getByEmailQuery, email)
 	if queryErr != nil {

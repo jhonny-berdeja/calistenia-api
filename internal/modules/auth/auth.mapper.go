@@ -7,8 +7,6 @@ import (
 	"github.com/jhonny-berdeja/calistenia-api/internal/modules/auth/dto"
 )
 
-// ToUserResponse converts a stored user into the data returned to the client.
-// The password is left out on purpose.
 func ToUserResponse(user users.User, roles []string) dto.UserResponse {
 	return dto.UserResponse{
 		ID:       user.ID,
@@ -20,8 +18,6 @@ func ToUserResponse(user users.User, roles []string) dto.UserResponse {
 	}
 }
 
-// ToUserEntity converts the create-user request into the entity that is inserted in the database.
-// The password must already be hashed. ID and dates are left empty: the database generates them.
 func ToUserEntity(req dto.CreateUserRequest, passwordHash string) users.User {
 	return users.User{
 		Name:     strings.TrimSpace(req.Name),
@@ -32,7 +28,6 @@ func ToUserEntity(req dto.CreateUserRequest, passwordHash string) users.User {
 	}
 }
 
-// normalizeEmail makes emails comparable: Ana@Mail.com and ana@mail.com are the same address.
 func normalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }

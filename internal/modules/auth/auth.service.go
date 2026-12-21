@@ -11,7 +11,6 @@ import (
 	"github.com/jhonny-berdeja/calistenia-api/internal/modules/auth/dto"
 )
 
-// Role names stored in auth.roles.
 const (
 	RoleStudent = "STUDENT"
 	RoleTeacher = "TEACHER"
@@ -22,13 +21,9 @@ var (
 	ErrPhoneTaken   = errors.New("phone is already registered")
 	ErrUserNotFound = errors.New("user not found")
 
-	// ErrInvalidCredentials is deliberately the same for an unknown email and
-	// a wrong password, so the endpoint does not reveal which emails exist.
 	ErrInvalidCredentials = errors.New("invalid credentials")
 )
 
-// userRepository is declared on the consumer side so the service depends
-// on an abstraction and not on the concrete users.Repository.
 type userRepository interface {
 	GetByID(ctx context.Context, id int64) (*users.User, error)
 	GetByEmail(ctx context.Context, email string) (*users.User, error)
@@ -62,8 +57,6 @@ func NewService(repo userRepository, roleRepo roleRepository, userRoleRepo userR
 	}
 }
 
-// Login checks the credentials and returns an access token with the user data.
-// It returns ErrInvalidCredentials when the email is unknown or the password is wrong.
 func (s *Service) Login(ctx context.Context, req dto.LoginRequest) (dto.LoginResponse, error) {
 	user, getErr := s.repo.GetByEmail(ctx, normalizeEmail(req.Email))
 	if errors.Is(getErr, users.ErrNotFound) {
@@ -91,8 +84,6 @@ func (s *Service) Login(ctx context.Context, req dto.LoginRequest) (dto.LoginRes
 	return dto.LoginResponse{Token: token, User: ToUserResponse(*user, roleNames)}, nil
 }
 
-// GetUserByID returns the data of the user with the given id.
-// It returns ErrUserNotFound when there is no such user.
 func (s *Service) GetUserByID(ctx context.Context, id int64) (dto.UserResponse, error) {
 	user, getErr := s.repo.GetByID(ctx, id)
 	if errors.Is(getErr, users.ErrNotFound) {
@@ -110,9 +101,6 @@ func (s *Service) GetUserByID(ctx context.Context, id int64) (dto.UserResponse, 
 	return ToUserResponse(*user, roleNames), nil
 }
 
-// CreateUser registers a new user and returns the data to send back to the client.
-// The new user gets the STUDENT role by default.
-// It returns ErrEmailTaken or ErrPhoneTaken when another user already has that email or phone.
 func (s *Service) CreateUser(ctx context.Context, req dto.CreateUserRequest) (dto.UserResponse, error) {
 	email := normalizeEmail(req.Email)
 	phone := normalizePhone(req.Phone)
@@ -133,7 +121,6 @@ func (s *Service) CreateUser(ctx context.Context, req dto.CreateUserRequest) (dt
 		return dto.UserResponse{}, ErrPhoneTaken
 	}
 
-	// Looked up before inserting anything, so a missing role fails without leaving a user behind.
 	studentRole, roleErr := s.roleRepo.GetByName(ctx, RoleStudent)
 	if roleErr != nil {
 		return dto.UserResponse{}, fmt.Errorf("create user: %w", roleErr)

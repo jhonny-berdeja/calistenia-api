@@ -12,8 +12,6 @@ import (
 	"github.com/jhonny-berdeja/calistenia-api/internal/modules/auth/dto"
 )
 
-// service is declared on the consumer side so the handler depends
-// on an abstraction and not on the concrete Service.
 type service interface {
 	Login(ctx context.Context, req dto.LoginRequest) (dto.LoginResponse, error)
 	CreateUser(ctx context.Context, req dto.CreateUserRequest) (dto.UserResponse, error)

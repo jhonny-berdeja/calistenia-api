@@ -9,19 +9,13 @@ import (
 	response "github.com/jhonny-berdeja/calistenia-api/internal/common/helpers"
 )
 
-// principalKey is the context key of the authenticated caller. Being an
-// unexported type, no other package can read or overwrite the value by accident.
 type principalKey struct{}
 
-// PrincipalFromContext returns the caller that Authenticate stored in the request context.
 func PrincipalFromContext(ctx context.Context) (Principal, bool) {
 	principal, ok := ctx.Value(principalKey{}).(Principal)
 	return principal, ok
 }
 
-// Authenticate rejects the request with 401 Unauthorized unless it carries a
-// valid "Authorization: Bearer <token>" header. The caller is then available
-// through PrincipalFromContext.
 func Authenticate(jwtSecret string) func(http.Handler) http.Handler {
 	secret := []byte(jwtSecret)
 
@@ -45,8 +39,6 @@ func Authenticate(jwtSecret string) func(http.Handler) http.Handler {
 	}
 }
 
-// RequireRole rejects the request with 403 Forbidden unless the authenticated
-// caller has the given role. It must run after Authenticate.
 func RequireRole(role string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -65,7 +57,6 @@ func RequireRole(role string) func(http.Handler) http.Handler {
 	}
 }
 
-// bearerToken extracts the token of an "Authorization: Bearer <token>" header.
 func bearerToken(r *http.Request) (string, bool) {
 	scheme, token, hasSpace := strings.Cut(r.Header.Get("Authorization"), " ")
 	token = strings.TrimSpace(token)

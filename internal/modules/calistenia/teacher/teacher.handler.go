@@ -11,8 +11,6 @@ import (
 	response "github.com/jhonny-berdeja/calistenia-api/internal/common/helpers"
 )
 
-// service is declared on the consumer side so the handler depends
-// on an abstraction and not on the concrete Service.
 type service interface {
 	CreateRoutine(ctx context.Context, req CreateRoutineRequest) (RoutineResponse, error)
 	CreateExercise(ctx context.Context, req CreateExerciseRequest) (ExerciseResponse, error)
@@ -67,7 +65,7 @@ func (h *Handler) CreateExercise(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) AssignExerciseToRoutine(w http.ResponseWriter, r *http.Request) {
-	routineID, _ := strconv.ParseInt(r.PathValue("routineID"), 10, 64) // already validated by the middleware
+	routineID, _ := strconv.ParseInt(r.PathValue("routineID"), 10, 64)
 
 	var req AssignExerciseRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
@@ -90,7 +88,7 @@ func (h *Handler) AssignExerciseToRoutine(w http.ResponseWriter, r *http.Request
 }
 
 func (h *Handler) AssignRoutineToStudent(w http.ResponseWriter, r *http.Request) {
-	studentID, _ := strconv.ParseInt(r.PathValue("studentID"), 10, 64) // already validated by the middleware
+	studentID, _ := strconv.ParseInt(r.PathValue("studentID"), 10, 64)
 
 	var req AssignRoutineRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {

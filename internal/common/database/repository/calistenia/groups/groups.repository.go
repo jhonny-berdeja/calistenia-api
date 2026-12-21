@@ -21,8 +21,6 @@ SELECT id, name, created_at, updated_at
 FROM calistenia.groups
 WHERE id = $1`
 
-// GetByID returns the group with the given id.
-// The error wraps pgx.ErrNoRows when no group matches.
 func (r *Repository) GetByID(ctx context.Context, id int64) (*Group, error) {
 	rows, queryErr := r.pool.Query(ctx, getByIDQuery, id)
 	if queryErr != nil {

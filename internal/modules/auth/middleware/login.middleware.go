@@ -12,8 +12,6 @@ import (
 	"github.com/jhonny-berdeja/calistenia-api/internal/modules/auth/dto"
 )
 
-// ValidateLogin rejects the request with 400 Bad Request unless the body is
-// valid JSON and both email and password are present and not blank.
 func ValidateLogin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, readErr := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
@@ -40,7 +38,6 @@ func ValidateLogin(next http.Handler) http.Handler {
 			return
 		}
 
-		// The body was consumed above: put it back for the next handler.
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		next.ServeHTTP(w, r)
 	})

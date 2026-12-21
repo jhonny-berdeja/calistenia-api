@@ -12,10 +12,8 @@ import (
 	"github.com/jhonny-berdeja/calistenia-api/internal/modules/auth/dto"
 )
 
-const maxBodyBytes = 1 << 20 // 1 MiB
+const maxBodyBytes = 1 << 20
 
-// ValidateCreateUser rejects the request with 400 Bad Request unless every
-// field of the body is present and not blank.
 func ValidateCreateUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, readErr := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
@@ -35,13 +33,11 @@ func ValidateCreateUser(next http.Handler) http.Handler {
 			return
 		}
 
-		// The body was consumed above: put it back for the next handler.
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		next.ServeHTTP(w, r)
 	})
 }
 
-// missingFields returns the names of the fields that are empty or only spaces.
 func missingFields(req dto.CreateUserRequest) []string {
 	var missing []string
 

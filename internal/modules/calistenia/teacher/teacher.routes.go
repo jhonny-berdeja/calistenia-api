@@ -31,6 +31,5 @@ func Routes(pool *pgxpool.Pool, jwtSecret string) http.Handler {
 	mux.Handle("POST /routines/{routineID}/exercises", ValidateAssignExercise(http.HandlerFunc(h.AssignExerciseToRoutine)))
 	mux.Handle("POST /students/{studentID}/routines", ValidateAssignRoutine(http.HandlerFunc(h.AssignRoutineToStudent)))
 
-	// Every teacher endpoint needs a valid token whose user has the TEACHER role.
 	return auth.Authenticate(jwtSecret)(auth.RequireRole(auth.RoleTeacher)(mux))
 }

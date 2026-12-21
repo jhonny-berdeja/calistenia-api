@@ -5,8 +5,6 @@ import (
 	"net/http"
 )
 
-// service is declared on the consumer side so the handler depends
-// on an abstraction and not on the concrete Service.
 type service interface {
 	GetRoutines() string
 }

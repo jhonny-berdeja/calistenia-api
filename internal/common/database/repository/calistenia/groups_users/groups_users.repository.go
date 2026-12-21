@@ -21,8 +21,6 @@ SELECT id_group, id_user, created_at, updated_at
 FROM calistenia.groups_users
 WHERE id_group = $1 AND id_user = $2`
 
-// GetByIDs returns the group-user link identified by its composite key.
-// The error wraps pgx.ErrNoRows when no link matches.
 func (r *Repository) GetByIDs(ctx context.Context, groupID, userID int64) (*GroupUser, error) {
 	rows, queryErr := r.pool.Query(ctx, getByIDsQuery, groupID, userID)
 	if queryErr != nil {

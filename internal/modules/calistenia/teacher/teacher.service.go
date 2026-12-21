@@ -24,9 +24,6 @@ var (
 	ErrRoutineAlreadyAssigned = errors.New("routine is already assigned to the student")
 )
 
-// The interfaces are declared on the consumer side so the service depends
-// on abstractions and not on the concrete repositories.
-
 type exerciseRepository interface {
 	GetByID(ctx context.Context, id int64) (*exercises.Exercise, error)
 	ExistsByName(ctx context.Context, name string) (bool, error)
@@ -84,8 +81,6 @@ func NewService(
 	}
 }
 
-// CreateRoutine stores a new routine and returns it.
-// It returns ErrRoutineNameTaken when a routine with the same name already exists.
 func (s *Service) CreateRoutine(ctx context.Context, req CreateRoutineRequest) (RoutineResponse, error) {
 	name := strings.TrimSpace(req.Name)
 
@@ -105,8 +100,6 @@ func (s *Service) CreateRoutine(ctx context.Context, req CreateRoutineRequest) (
 	return RoutineResponse{ID: created.ID, Name: created.Name}, nil
 }
 
-// CreateExercise stores a new exercise and returns it.
-// It returns ErrExerciseNameTaken when an exercise with the same name already exists.
 func (s *Service) CreateExercise(ctx context.Context, req CreateExerciseRequest) (ExerciseResponse, error) {
 	name := strings.TrimSpace(req.Name)
 
@@ -126,9 +119,6 @@ func (s *Service) CreateExercise(ctx context.Context, req CreateExerciseRequest)
 	return ExerciseResponse{ID: created.ID, Name: created.Name}, nil
 }
 
-// AssignExerciseToRoutine adds an existing exercise to an existing routine.
-// Both must exist, otherwise it returns ErrRoutineNotFound or ErrExerciseNotFound.
-// The boolean is true when the link was created now and false when it already existed.
 func (s *Service) AssignExerciseToRoutine(ctx context.Context, routineID int64, req AssignExerciseRequest) (RoutineExerciseResponse, bool, error) {
 	_, routineErr := s.routineRepo.GetByID(ctx, routineID)
 	if errors.Is(routineErr, routines.ErrNotFound) {
@@ -156,7 +146,6 @@ func (s *Service) AssignExerciseToRoutine(ctx context.Context, routineID int64, 
 
 	created, createErr := s.routineExerciseRepo.Create(ctx, routineID, req.ExerciseID)
 	if errors.Is(createErr, routines_exercises.ErrAlreadyExists) {
-		// Another request created the same link between the check and the insert.
 		raced := routines_exercises.RoutineExercise{RoutineID: routineID, ExerciseID: req.ExerciseID}
 		return ToRoutineExerciseResponse(raced), false, nil
 	}
@@ -167,10 +156,6 @@ func (s *Service) AssignExerciseToRoutine(ctx context.Context, routineID int64, 
 	return ToRoutineExerciseResponse(*created), true, nil
 }
 
-// AssignRoutineToStudent gives an existing routine to an existing student.
-// The target user must have the STUDENT role, otherwise it returns ErrStudentNotFound.
-// It returns ErrRoutineNotFound when the routine does not exist.
-// The boolean is true when the link was created now and false when it already existed.
 func (s *Service) AssignRoutineToStudent(ctx context.Context, studentID int64, req AssignRoutineRequest) (StudentRoutineResponse, bool, error) {
 	_, userErr := s.userRepo.GetByID(ctx, studentID)
 	if errors.Is(userErr, users.ErrNotFound) {
@@ -206,7 +191,6 @@ func (s *Service) AssignRoutineToStudent(ctx context.Context, studentID int64, r
 
 	created, createErr := s.userRoutineRepo.Create(ctx, studentID, req.RoutineID)
 	if errors.Is(createErr, users_routines.ErrAlreadyExists) {
-		// Another request created the same link between the check and the insert.
 		raced := users_routines.UserRoutine{UserID: studentID, RoutineID: req.RoutineID}
 		return ToStudentRoutineResponse(raced), false, nil
 	}

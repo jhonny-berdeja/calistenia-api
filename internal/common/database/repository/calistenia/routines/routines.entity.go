@@ -2,7 +2,6 @@ package routines
 
 import "time"
 
-// Routine maps to the calistenia.routines table.
 type Routine struct {
 	ID        int64     `db:"id"`
 	Name      string    `db:"name"`

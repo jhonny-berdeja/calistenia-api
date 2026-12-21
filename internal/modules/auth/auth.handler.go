@@ -15,7 +15,7 @@ import (
 // service is declared on the consumer side so the handler depends
 // on an abstraction and not on the concrete Service.
 type service interface {
-	Login() string
+	Login(ctx context.Context, req dto.LoginRequest) (dto.LoginResponse, error)
 	CreateUser(ctx context.Context, req dto.CreateUserRequest) (dto.UserResponse, error)
 	GetUserByID(ctx context.Context, id int64) (dto.UserResponse, error)
 }
@@ -29,7 +29,22 @@ func NewHandler(svc service) *Handler {
 }
 
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
-	response.JSON(w, http.StatusOK, h.svc.Login(), nil)
+	var req dto.LoginRequest
+	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
+		response.Error(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+
+	result, loginErr := h.svc.Login(r.Context(), req)
+	switch {
+	case errors.Is(loginErr, ErrInvalidCredentials):
+		response.Error(w, http.StatusUnauthorized, loginErr.Error())
+	case loginErr != nil:
+		log.Printf("login: %v", loginErr)
+		response.Error(w, http.StatusInternalServerError, "internal server error")
+	default:
+		response.JSON(w, http.StatusOK, "login successful", result)
+	}
 }
 
 func (h *Handler) GetUserByID(w http.ResponseWriter, r *http.Request) {

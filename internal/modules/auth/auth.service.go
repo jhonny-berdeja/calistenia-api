@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -22,12 +23,17 @@ var (
 	ErrEmailTaken   = errors.New("email is already registered")
 	ErrPhoneTaken   = errors.New("phone is already registered")
 	ErrUserNotFound = errors.New("user not found")
+
+	// ErrInvalidCredentials is deliberately the same for an unknown email and
+	// a wrong password, so the endpoint does not reveal which emails exist.
+	ErrInvalidCredentials = errors.New("invalid credentials")
 )
 
 // userRepository is declared on the consumer side so the service depends
 // on an abstraction and not on the concrete users.Repository.
 type userRepository interface {
 	GetByID(ctx context.Context, id int64) (*users.User, error)
+	GetByEmail(ctx context.Context, email string) (*users.User, error)
 	Create(ctx context.Context, user users.User) (*users.User, error)
 	ExistsByEmail(ctx context.Context, email string) (bool, error)
 	ExistsByPhone(ctx context.Context, phone string) (bool, error)
@@ -46,14 +52,50 @@ type Service struct {
 	repo         userRepository
 	roleRepo     roleRepository
 	userRoleRepo userRoleRepository
+	jwtSecret    []byte
+	// dummyHash lets Login spend the same bcrypt time when the email does not exist.
+	dummyHash []byte
 }
 
-func NewService(repo userRepository, roleRepo roleRepository, userRoleRepo userRoleRepository) *Service {
-	return &Service{repo: repo, roleRepo: roleRepo, userRoleRepo: userRoleRepo}
+func NewService(repo userRepository, roleRepo roleRepository, userRoleRepo userRoleRepository, jwtSecret string) *Service {
+	dummyHash, _ := bcrypt.GenerateFromPassword([]byte("dummy-password"), bcrypt.DefaultCost)
+
+	return &Service{
+		repo:         repo,
+		roleRepo:     roleRepo,
+		userRoleRepo: userRoleRepo,
+		jwtSecret:    []byte(jwtSecret),
+		dummyHash:    dummyHash,
+	}
 }
 
-func (s *Service) Login() string {
-	return "login: not implemented yet"
+// Login checks the credentials and returns an access token with the user data.
+// It returns ErrInvalidCredentials when the email is unknown or the password is wrong.
+func (s *Service) Login(ctx context.Context, req dto.LoginRequest) (dto.LoginResponse, error) {
+	user, getErr := s.repo.GetByEmail(ctx, normalizeEmail(req.Email))
+	if errors.Is(getErr, users.ErrNotFound) {
+		_ = bcrypt.CompareHashAndPassword(s.dummyHash, []byte(req.Password))
+		return dto.LoginResponse{}, ErrInvalidCredentials
+	}
+	if getErr != nil {
+		return dto.LoginResponse{}, fmt.Errorf("login: %w", getErr)
+	}
+
+	if compareErr := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)); compareErr != nil {
+		return dto.LoginResponse{}, ErrInvalidCredentials
+	}
+
+	roleNames, rolesErr := s.roleRepo.GetNamesByUserID(ctx, user.ID)
+	if rolesErr != nil {
+		return dto.LoginResponse{}, fmt.Errorf("login: %w", rolesErr)
+	}
+
+	token, tokenErr := issueToken(s.jwtSecret, user.ID, roleNames, time.Now())
+	if tokenErr != nil {
+		return dto.LoginResponse{}, fmt.Errorf("login: %w", tokenErr)
+	}
+
+	return dto.LoginResponse{Token: token, User: ToUserResponse(*user, roleNames)}, nil
 }
 
 // GetUserByID returns the data of the user with the given id.

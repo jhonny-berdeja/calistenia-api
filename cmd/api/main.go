@@ -28,6 +28,6 @@ func main() {
 	defer pool.Close()
 
 	log.Printf("listening on %s", cfg.HTTPAddr)
-	serveErr := http.ListenAndServe(cfg.HTTPAddr, routes(pool))
+	serveErr := http.ListenAndServe(cfg.HTTPAddr, routes(pool, cfg.JWTSecret))
 	log.Fatal(serveErr)
 }

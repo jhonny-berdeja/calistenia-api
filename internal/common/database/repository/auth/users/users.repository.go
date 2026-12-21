@@ -86,3 +86,27 @@ func (r *Repository) ExistsByPhone(ctx context.Context, phone string) (bool, err
 	}
 	return exists, nil
 }
+
+const getByEmailQuery = `
+SELECT id, name, last_name, email, phone, password, created_at, updated_at
+FROM auth.users
+WHERE email = $1`
+
+// GetByEmail returns the user with the given email.
+// It returns ErrNotFound when no user matches.
+func (r *Repository) GetByEmail(ctx context.Context, email string) (*User, error) {
+	rows, queryErr := r.pool.Query(ctx, getByEmailQuery, email)
+	if queryErr != nil {
+		return nil, fmt.Errorf("query user by email: %w", queryErr)
+	}
+
+	user, collectErr := pgx.CollectOneRow(rows, pgx.RowToStructByName[User])
+	if errors.Is(collectErr, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if collectErr != nil {
+		return nil, fmt.Errorf("get user by email: %w", collectErr)
+	}
+
+	return &user, nil
+}

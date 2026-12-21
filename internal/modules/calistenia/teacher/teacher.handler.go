@@ -26,6 +26,21 @@ func NewHandler(svc service) *Handler {
 	return &Handler{svc: svc}
 }
 
+// CreateRoutine godoc
+// @Summary      Create a routine
+// @Description  The name must be unique, ignoring case.
+// @Tags         teacher
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        body  body      teacher.CreateRoutineRequest  true  "Routine data"
+// @Success      201   {object}  response.Response{data=teacher.RoutineResponse}
+// @Failure      400   {object}  response.Response  "Invalid JSON or missing name"
+// @Failure      401   {object}  response.Response  "Missing or invalid token"
+// @Failure      403   {object}  response.Response  "The user is not a teacher"
+// @Failure      409   {object}  response.Response  "A routine with that name already exists"
+// @Failure      500   {object}  response.Response
+// @Router       /calistenia/teacher/routines [post]
 func (h *Handler) CreateRoutine(w http.ResponseWriter, r *http.Request) {
 	var req CreateRoutineRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
@@ -45,6 +60,21 @@ func (h *Handler) CreateRoutine(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// CreateExercise godoc
+// @Summary      Create an exercise
+// @Description  The name must be unique, ignoring case.
+// @Tags         teacher
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        body  body      teacher.CreateExerciseRequest  true  "Exercise data"
+// @Success      201   {object}  response.Response{data=teacher.ExerciseResponse}
+// @Failure      400   {object}  response.Response  "Invalid JSON or missing name"
+// @Failure      401   {object}  response.Response  "Missing or invalid token"
+// @Failure      403   {object}  response.Response  "The user is not a teacher"
+// @Failure      409   {object}  response.Response  "An exercise with that name already exists"
+// @Failure      500   {object}  response.Response
+// @Router       /calistenia/teacher/exercises [post]
 func (h *Handler) CreateExercise(w http.ResponseWriter, r *http.Request) {
 	var req CreateExerciseRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
@@ -64,6 +94,23 @@ func (h *Handler) CreateExercise(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// AssignExerciseToRoutine godoc
+// @Summary      Add an exercise to a routine
+// @Description  Answers 201 when the link is created and 200 when the exercise was already in the routine.
+// @Tags         teacher
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        routineID  path      int                             true  "Routine id"  minimum(1)
+// @Param        body       body      teacher.AssignExerciseRequest  true  "Exercise to add"
+// @Success      201        {object}  response.Response{data=teacher.RoutineExerciseResponse}
+// @Success      200        {object}  response.Response{data=teacher.RoutineExerciseResponse}  "Already assigned"
+// @Failure      400        {object}  response.Response  "Invalid id, invalid JSON or missing exercise_id"
+// @Failure      401        {object}  response.Response  "Missing or invalid token"
+// @Failure      403        {object}  response.Response  "The user is not a teacher"
+// @Failure      404        {object}  response.Response  "Routine or exercise not found"
+// @Failure      500        {object}  response.Response
+// @Router       /calistenia/teacher/routines/{routineID}/exercises [post]
 func (h *Handler) AssignExerciseToRoutine(w http.ResponseWriter, r *http.Request) {
 	routineID, _ := strconv.ParseInt(r.PathValue("routineID"), 10, 64)
 
@@ -87,6 +134,23 @@ func (h *Handler) AssignExerciseToRoutine(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// AssignRoutineToStudent godoc
+// @Summary      Give a routine to a student
+// @Description  The target user must have the STUDENT role. Answers 201 when the link is created and 200 when the routine was already assigned.
+// @Tags         teacher
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        studentID  path      int                          true  "Student id"  minimum(1)
+// @Param        body       body      teacher.AssignRoutineRequest  true  "Routine to assign"
+// @Success      201        {object}  response.Response{data=teacher.StudentRoutineResponse}
+// @Success      200        {object}  response.Response{data=teacher.StudentRoutineResponse}  "Already assigned"
+// @Failure      400        {object}  response.Response  "Invalid id, invalid JSON or missing routine_id"
+// @Failure      401        {object}  response.Response  "Missing or invalid token"
+// @Failure      403        {object}  response.Response  "The user is not a teacher"
+// @Failure      404        {object}  response.Response  "Student or routine not found"
+// @Failure      500        {object}  response.Response
+// @Router       /calistenia/teacher/students/{studentID}/routines [post]
 func (h *Handler) AssignRoutineToStudent(w http.ResponseWriter, r *http.Request) {
 	studentID, _ := strconv.ParseInt(r.PathValue("studentID"), 10, 64)
 

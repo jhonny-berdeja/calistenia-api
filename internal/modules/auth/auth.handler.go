@@ -26,6 +26,18 @@ func NewHandler(svc service) *Handler {
 	return &Handler{svc: svc}
 }
 
+// Login godoc
+// @Summary      Log in
+// @Description  Checks the credentials and returns an access token (valid 24 hours) with the user data.
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Param        body  body      dto.LoginRequest  true  "Credentials"
+// @Success      200   {object}  response.Response{data=dto.LoginResponse}
+// @Failure      400   {object}  response.Response  "Invalid JSON or missing fields"
+// @Failure      401   {object}  response.Response  "Unknown email or wrong password"
+// @Failure      500   {object}  response.Response
+// @Router       /auth/login [post]
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	var req dto.LoginRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
@@ -45,6 +57,16 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// GetUserByID godoc
+// @Summary      Get a user by id
+// @Tags         auth
+// @Produce      json
+// @Param        id   path      int  true  "User id"  minimum(1)
+// @Success      200  {object}  response.Response{data=dto.UserResponse}
+// @Failure      400  {object}  response.Response  "Invalid user id"
+// @Failure      404  {object}  response.Response  "User not found"
+// @Failure      500  {object}  response.Response
+// @Router       /auth/users/{id} [get]
 func (h *Handler) GetUserByID(w http.ResponseWriter, r *http.Request) {
 	id, parseErr := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if parseErr != nil || id <= 0 {
@@ -64,6 +86,18 @@ func (h *Handler) GetUserByID(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// CreateUser godoc
+// @Summary      Register a new user
+// @Description  Creates a user with the STUDENT role. Email and phone must be unique.
+// @Tags         auth
+// @Accept       json
+// @Produce      json
+// @Param        body  body      dto.CreateUserRequest  true  "User data"
+// @Success      201   {object}  response.Response{data=dto.UserResponse}
+// @Failure      400   {object}  response.Response  "Invalid JSON or missing fields"
+// @Failure      409   {object}  response.Response  "Email or phone already registered"
+// @Failure      500   {object}  response.Response
+// @Router       /auth/users [post]
 func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	var req dto.CreateUserRequest
 	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {

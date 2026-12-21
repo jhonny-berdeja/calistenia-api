@@ -11,6 +11,15 @@ import (
 	"github.com/jhonny-berdeja/calistenia-api/internal/common/database"
 )
 
+// @title        Calistenia API
+// @version      1.0
+// @description  Routines for students and tools for teachers to manage them.
+// @BasePath     /
+
+// @securityDefinitions.apikey  BearerAuth
+// @in                          header
+// @name                        Authorization
+// @description                 Paste only the token returned by /auth/login. The "Bearer " prefix is added automatically.
 func main() {
 	if loadErr := godotenv.Load(); loadErr != nil {
 		log.Printf("no .env file found, using process environment")

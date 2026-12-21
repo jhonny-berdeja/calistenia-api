@@ -1,11 +1,11 @@
 package teacher
 
 type CreateExerciseRequest struct {
-	Name string `json:"name"`
+	Name string `json:"name" example:"Pull-up"`
 }
 
 type ExerciseResponse struct {
-	ID   int64  `json:"id"`
+	ID   int64  `json:"id" example:"1"`
 	Name string `json:"name"`
 }
 
@@ -19,11 +19,11 @@ type RoutineResponse struct {
 }
 
 type AssignExerciseRequest struct {
-	ExerciseID int64 `json:"exercise_id"`
+	ExerciseID int64 `json:"exercise_id" example:"1"`
 }
 
 type RoutineExerciseResponse struct {
-	RoutineID  int64 `json:"routine_id"`
+	RoutineID  int64 `json:"routine_id" example:"1"`
 	ExerciseID int64 `json:"exercise_id"`
 }
 
@@ -32,6 +32,6 @@ type AssignRoutineRequest struct {
 }
 
 type StudentRoutineResponse struct {
-	StudentID int64 `json:"student_id"`
+	StudentID int64 `json:"student_id" example:"1"`
 	RoutineID int64 `json:"routine_id"`
 }

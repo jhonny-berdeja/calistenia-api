@@ -13,6 +13,6 @@ import (
 func routes(pool *pgxpool.Pool, jwtSecret string) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/auth/", http.StripPrefix("/auth", auth.Routes(pool, jwtSecret)))
-	mux.Handle("/calistenia/", http.StripPrefix("/calistenia", calistenia.Routes()))
+	mux.Handle("/calistenia/", http.StripPrefix("/calistenia", calistenia.Routes(pool)))
 	return mux
 }

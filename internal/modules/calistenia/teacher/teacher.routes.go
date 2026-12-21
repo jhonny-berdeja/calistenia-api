@@ -1,15 +1,34 @@
 package teacher
 
-import "net/http"
+import (
+	"net/http"
 
-func Routes() http.Handler {
-	h := NewHandler(NewService())
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/auth/roles"
+	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/auth/users"
+	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/calistenia/exercises"
+	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/calistenia/routines"
+	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/calistenia/routines_exercises"
+	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/calistenia/users_routines"
+)
+
+func Routes(pool *pgxpool.Pool) http.Handler {
+	service := NewService(
+		exercises.NewRepository(pool),
+		routines.NewRepository(pool),
+		routines_exercises.NewRepository(pool),
+		users_routines.NewRepository(pool),
+		users.NewRepository(pool),
+		roles.NewRepository(pool),
+	)
+	h := NewHandler(service)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /students", h.CreateStudent)
-	mux.HandleFunc("POST /routines", h.CreateRoutine)
-	mux.HandleFunc("POST /exercises", h.CreateExercise)
-	mux.HandleFunc("POST /routines/{routineID}/exercises", h.AssignExerciseToRoutine)
-	mux.HandleFunc("POST /students/{studentID}/routines", h.AssignRoutineToStudent)
+	mux.Handle("POST /routines", ValidateName(http.HandlerFunc(h.CreateRoutine)))
+	mux.Handle("POST /exercises", ValidateName(http.HandlerFunc(h.CreateExercise)))
+	mux.Handle("POST /routines/{routineID}/exercises", ValidateAssignExercise(http.HandlerFunc(h.AssignExerciseToRoutine)))
+	mux.Handle("POST /students/{studentID}/routines", ValidateAssignRoutine(http.HandlerFunc(h.AssignRoutineToStudent)))
 	return RequireTeacher(mux)
 }

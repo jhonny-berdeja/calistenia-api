@@ -1,0 +1,18 @@
+package main
+
+import (
+	"net/http"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/jhonny-berdeja/calistenia-api/internal/modules/auth"
+	"github.com/jhonny-berdeja/calistenia-api/internal/modules/calistenia"
+)
+
+// routes mounts every module under its own prefix.
+func routes(pool *pgxpool.Pool) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/auth/", http.StripPrefix("/auth", auth.Routes(pool)))
+	mux.Handle("/calistenia/", http.StripPrefix("/calistenia", calistenia.Routes()))
+	return mux
+}

@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"golang.org/x/crypto/bcrypt"
-
 	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/auth/roles"
 	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/auth/users"
 	"github.com/jhonny-berdeja/calistenia-api/internal/modules/auth/dto"
@@ -53,19 +51,14 @@ type Service struct {
 	roleRepo     roleRepository
 	userRoleRepo userRoleRepository
 	jwtSecret    []byte
-	// dummyHash lets Login spend the same bcrypt time when the email does not exist.
-	dummyHash []byte
 }
 
 func NewService(repo userRepository, roleRepo roleRepository, userRoleRepo userRoleRepository, jwtSecret string) *Service {
-	dummyHash, _ := bcrypt.GenerateFromPassword([]byte("dummy-password"), bcrypt.DefaultCost)
-
 	return &Service{
 		repo:         repo,
 		roleRepo:     roleRepo,
 		userRoleRepo: userRoleRepo,
 		jwtSecret:    []byte(jwtSecret),
-		dummyHash:    dummyHash,
 	}
 }
 
@@ -74,14 +67,14 @@ func NewService(repo userRepository, roleRepo roleRepository, userRoleRepo userR
 func (s *Service) Login(ctx context.Context, req dto.LoginRequest) (dto.LoginResponse, error) {
 	user, getErr := s.repo.GetByEmail(ctx, normalizeEmail(req.Email))
 	if errors.Is(getErr, users.ErrNotFound) {
-		_ = bcrypt.CompareHashAndPassword(s.dummyHash, []byte(req.Password))
+		burnPasswordCheck(req.Password)
 		return dto.LoginResponse{}, ErrInvalidCredentials
 	}
 	if getErr != nil {
 		return dto.LoginResponse{}, fmt.Errorf("login: %w", getErr)
 	}
 
-	if compareErr := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)); compareErr != nil {
+	if !passwordMatches(user.Password, req.Password) {
 		return dto.LoginResponse{}, ErrInvalidCredentials
 	}
 
@@ -146,12 +139,12 @@ func (s *Service) CreateUser(ctx context.Context, req dto.CreateUserRequest) (dt
 		return dto.UserResponse{}, fmt.Errorf("create user: %w", roleErr)
 	}
 
-	hash, hashErr := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	hash, hashErr := hashPassword(req.Password)
 	if hashErr != nil {
 		return dto.UserResponse{}, fmt.Errorf("create user: hash password: %w", hashErr)
 	}
 
-	user := ToUserEntity(req, string(hash))
+	user := ToUserEntity(req, hash)
 
 	created, createErr := s.repo.Create(ctx, user)
 	if createErr != nil {

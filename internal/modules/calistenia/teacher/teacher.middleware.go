@@ -13,12 +13,6 @@ import (
 
 const maxBodyBytes = 1 << 20 // 1 MiB
 
-// RequireTeacher will check that the authenticated user has the teacher role.
-// For now it lets every request through.
-func RequireTeacher(next http.Handler) http.Handler {
-	return next
-}
-
 // ValidateName rejects the request with 400 Bad Request unless the body is
 // valid JSON with a name that is not blank. It is shared by the endpoints that
 // create something identified by a name (routines and exercises).

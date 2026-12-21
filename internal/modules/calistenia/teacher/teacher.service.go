@@ -84,10 +84,6 @@ func NewService(
 	}
 }
 
-func (s *Service) CreateStudent() string {
-	return "create student: not implemented yet"
-}
-
 // CreateRoutine stores a new routine and returns it.
 // It returns ErrRoutineNameTaken when a routine with the same name already exists.
 func (s *Service) CreateRoutine(ctx context.Context, req CreateRoutineRequest) (RoutineResponse, error) {

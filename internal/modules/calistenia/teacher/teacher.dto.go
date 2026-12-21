@@ -1,9 +1,5 @@
 package teacher
 
-type MessageResponse struct {
-	Message string `json:"message"`
-}
-
 // CreateExerciseRequest is the body of POST /exercises.
 type CreateExerciseRequest struct {
 	Name string `json:"name"`

@@ -11,9 +11,10 @@ import (
 	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/calistenia/routines"
 	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/calistenia/routines_exercises"
 	"github.com/jhonny-berdeja/calistenia-api/internal/common/database/repository/calistenia/users_routines"
+	"github.com/jhonny-berdeja/calistenia-api/internal/modules/auth"
 )
 
-func Routes(pool *pgxpool.Pool) http.Handler {
+func Routes(pool *pgxpool.Pool, jwtSecret string) http.Handler {
 	service := NewService(
 		exercises.NewRepository(pool),
 		routines.NewRepository(pool),
@@ -25,10 +26,11 @@ func Routes(pool *pgxpool.Pool) http.Handler {
 	h := NewHandler(service)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /students", h.CreateStudent)
 	mux.Handle("POST /routines", ValidateName(http.HandlerFunc(h.CreateRoutine)))
 	mux.Handle("POST /exercises", ValidateName(http.HandlerFunc(h.CreateExercise)))
 	mux.Handle("POST /routines/{routineID}/exercises", ValidateAssignExercise(http.HandlerFunc(h.AssignExerciseToRoutine)))
 	mux.Handle("POST /students/{studentID}/routines", ValidateAssignRoutine(http.HandlerFunc(h.AssignRoutineToStudent)))
-	return RequireTeacher(mux)
+
+	// Every teacher endpoint needs a valid token whose user has the TEACHER role.
+	return auth.Authenticate(jwtSecret)(auth.RequireRole(auth.RoleTeacher)(mux))
 }

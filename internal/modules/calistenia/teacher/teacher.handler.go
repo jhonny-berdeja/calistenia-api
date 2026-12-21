@@ -14,7 +14,6 @@ import (
 // service is declared on the consumer side so the handler depends
 // on an abstraction and not on the concrete Service.
 type service interface {
-	CreateStudent() string
 	CreateRoutine(ctx context.Context, req CreateRoutineRequest) (RoutineResponse, error)
 	CreateExercise(ctx context.Context, req CreateExerciseRequest) (ExerciseResponse, error)
 	AssignExerciseToRoutine(ctx context.Context, routineID int64, req AssignExerciseRequest) (RoutineExerciseResponse, bool, error)
@@ -27,10 +26,6 @@ type Handler struct {
 
 func NewHandler(svc service) *Handler {
 	return &Handler{svc: svc}
-}
-
-func (h *Handler) CreateStudent(w http.ResponseWriter, r *http.Request) {
-	writeMessage(w, h.svc.CreateStudent())
 }
 
 func (h *Handler) CreateRoutine(w http.ResponseWriter, r *http.Request) {
@@ -115,9 +110,4 @@ func (h *Handler) AssignRoutineToStudent(w http.ResponseWriter, r *http.Request)
 	default:
 		response.JSON(w, http.StatusCreated, "routine assigned to student", assigned)
 	}
-}
-
-func writeMessage(w http.ResponseWriter, msg string) {
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(MessageResponse{Message: msg})
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 
 	response "github.com/jhonny-berdeja/calistenia-api/internal/common/helpers"
 	"github.com/jhonny-berdeja/calistenia-api/internal/modules/auth/dto"
@@ -16,6 +17,7 @@ import (
 type service interface {
 	Login() string
 	CreateUser(ctx context.Context, req dto.CreateUserRequest) (dto.UserResponse, error)
+	GetUserByID(ctx context.Context, id int64) (dto.UserResponse, error)
 }
 
 type Handler struct {
@@ -28,6 +30,25 @@ func NewHandler(svc service) *Handler {
 
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	response.JSON(w, http.StatusOK, h.svc.Login(), nil)
+}
+
+func (h *Handler) GetUserByID(w http.ResponseWriter, r *http.Request) {
+	id, parseErr := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if parseErr != nil || id <= 0 {
+		response.Error(w, http.StatusBadRequest, "invalid user id")
+		return
+	}
+
+	user, getErr := h.svc.GetUserByID(r.Context(), id)
+	switch {
+	case errors.Is(getErr, ErrUserNotFound):
+		response.Error(w, http.StatusNotFound, getErr.Error())
+	case getErr != nil:
+		log.Printf("get user by id: %v", getErr)
+		response.Error(w, http.StatusInternalServerError, "internal server error")
+	default:
+		response.JSON(w, http.StatusOK, "user found", user)
+	}
 }
 
 func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {

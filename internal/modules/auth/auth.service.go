@@ -12,13 +12,15 @@ import (
 )
 
 var (
-	ErrEmailTaken = errors.New("email is already registered")
-	ErrPhoneTaken = errors.New("phone is already registered")
+	ErrEmailTaken   = errors.New("email is already registered")
+	ErrPhoneTaken   = errors.New("phone is already registered")
+	ErrUserNotFound = errors.New("user not found")
 )
 
 // userRepository is declared on the consumer side so the service depends
 // on an abstraction and not on the concrete users.Repository.
 type userRepository interface {
+	GetByID(ctx context.Context, id int64) (*users.User, error)
 	Create(ctx context.Context, user users.User) (*users.User, error)
 	ExistsByEmail(ctx context.Context, email string) (bool, error)
 	ExistsByPhone(ctx context.Context, phone string) (bool, error)
@@ -34,6 +36,20 @@ func NewService(repo userRepository) *Service {
 
 func (s *Service) Login() string {
 	return "login: not implemented yet"
+}
+
+// GetUserByID returns the data of the user with the given id.
+// It returns ErrUserNotFound when there is no such user.
+func (s *Service) GetUserByID(ctx context.Context, id int64) (dto.UserResponse, error) {
+	user, getErr := s.repo.GetByID(ctx, id)
+	if errors.Is(getErr, users.ErrNotFound) {
+		return dto.UserResponse{}, ErrUserNotFound
+	}
+	if getErr != nil {
+		return dto.UserResponse{}, fmt.Errorf("get user by id: %w", getErr)
+	}
+
+	return ToUserResponse(*user), nil
 }
 
 // CreateUser registers a new user and returns the data to send back to the client.

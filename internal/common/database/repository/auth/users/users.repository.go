@@ -2,6 +2,7 @@ package users
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -30,8 +31,10 @@ const existsByEmailQuery = `SELECT EXISTS (SELECT 1 FROM auth.users WHERE email 
 
 const existsByPhoneQuery = `SELECT EXISTS (SELECT 1 FROM auth.users WHERE phone = $1)`
 
-// GetByID returns the user with the given id.
-// The error wraps pgx.ErrNoRows when no user matches.
+// ErrNotFound is returned when no user matches the query.
+var ErrNotFound = errors.New("user not found")
+
+// GetByID returns the user with the given id, or ErrNotFound when there is none.
 func (r *Repository) GetByID(ctx context.Context, id int64) (*User, error) {
 	rows, queryErr := r.pool.Query(ctx, getByIDQuery, id)
 	if queryErr != nil {
@@ -39,6 +42,9 @@ func (r *Repository) GetByID(ctx context.Context, id int64) (*User, error) {
 	}
 
 	user, collectErr := pgx.CollectOneRow(rows, pgx.RowToStructByName[User])
+	if errors.Is(collectErr, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
 	if collectErr != nil {
 		return nil, fmt.Errorf("get user by id: %w", collectErr)
 	}

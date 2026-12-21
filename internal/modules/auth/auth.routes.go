@@ -15,5 +15,6 @@ func Routes(pool *pgxpool.Pool) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /login", h.Login)
 	mux.Handle("POST /users", middleware.ValidateCreateUser(http.HandlerFunc(h.CreateUser)))
+	mux.Handle("GET /users/{id}", middleware.ValidateUserID(http.HandlerFunc(h.GetUserByID)))
 	return mux
 }

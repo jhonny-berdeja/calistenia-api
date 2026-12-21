@@ -1,0 +1,38 @@
+package groups
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type Repository struct {
+	pool *pgxpool.Pool
+}
+
+func NewRepository(pool *pgxpool.Pool) *Repository {
+	return &Repository{pool: pool}
+}
+
+const getByIDQuery = `
+SELECT id, name, created_at, updated_at
+FROM calistenia.groups
+WHERE id = $1`
+
+// GetByID returns the group with the given id.
+// The error wraps pgx.ErrNoRows when no group matches.
+func (r *Repository) GetByID(ctx context.Context, id int64) (*Group, error) {
+	rows, queryErr := r.pool.Query(ctx, getByIDQuery, id)
+	if queryErr != nil {
+		return nil, fmt.Errorf("query group by id: %w", queryErr)
+	}
+
+	group, collectErr := pgx.CollectOneRow(rows, pgx.RowToStructByName[Group])
+	if collectErr != nil {
+		return nil, fmt.Errorf("get group by id: %w", collectErr)
+	}
+
+	return &group, nil
+}

@@ -63,6 +63,28 @@ definitions:
       message:
         type: string
     type: object
+  student.ExerciseResponse:
+    properties:
+      id:
+        example: 1
+        type: integer
+      name:
+        example: Pull-up
+        type: string
+    type: object
+  student.RoutineResponse:
+    properties:
+      exercises:
+        items:
+          $ref: '#/definitions/student.ExerciseResponse'
+        type: array
+      id:
+        example: 1
+        type: integer
+      name:
+        example: Upper body
+        type: string
+    type: object
   teacher.AssignExerciseRequest:
     properties:
       exercise_id:
@@ -252,6 +274,41 @@ paths:
       summary: Get a user by id
       tags:
       - auth
+  /calistenia/student/routines:
+    get:
+      description: Returns the routines assigned to the authenticated student, each
+        with its exercises.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/student.RoutineResponse'
+                  type: array
+              type: object
+        "401":
+          description: Missing or invalid token
+          schema:
+            $ref: '#/definitions/response.Response'
+        "403":
+          description: The user is not a student
+          schema:
+            $ref: '#/definitions/response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.Response'
+      security:
+      - BearerAuth: []
+      summary: List my routines
+      tags:
+      - student
   /calistenia/teacher/exercises:
     get:
       description: Returns every exercise ordered by name.

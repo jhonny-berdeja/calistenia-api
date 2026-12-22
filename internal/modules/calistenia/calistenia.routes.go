@@ -12,6 +12,6 @@ import (
 func Routes(pool *pgxpool.Pool, jwtSecret string) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/teacher/", http.StripPrefix("/teacher", teacher.Routes(pool, jwtSecret)))
-	mux.Handle("/student/", http.StripPrefix("/student", student.Routes()))
+	mux.Handle("/student/", http.StripPrefix("/student", student.Routes(pool, jwtSecret)))
 	return mux
 }

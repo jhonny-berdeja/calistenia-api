@@ -68,3 +68,26 @@ func (r *Repository) Create(ctx context.Context, userID, routineID int64) (*User
 
 	return &created, nil
 }
+
+const listRoutinesWithExercisesQuery = `
+SELECT r.id AS routine_id, r.name AS routine_name, e.id AS exercise_id, e.name AS exercise_name
+FROM calistenia.users_routines ur
+JOIN calistenia.routines r ON r.id = ur.id_routine
+LEFT JOIN calistenia.routines_exercises re ON re.id_routine = r.id
+LEFT JOIN calistenia.exercises e ON e.id = re.id_exercise
+WHERE ur.id_user = $1
+ORDER BY r.name, r.id, e.name`
+
+func (r *Repository) ListRoutinesWithExercises(ctx context.Context, userID int64) ([]RoutineExerciseRow, error) {
+	rows, queryErr := r.pool.Query(ctx, listRoutinesWithExercisesQuery, userID)
+	if queryErr != nil {
+		return nil, fmt.Errorf("query routines with exercises by user id: %w", queryErr)
+	}
+
+	list, collectErr := pgx.CollectRows(rows, pgx.RowToStructByName[RoutineExerciseRow])
+	if collectErr != nil {
+		return nil, fmt.Errorf("list routines with exercises by user id: %w", collectErr)
+	}
+
+	return list, nil
+}
